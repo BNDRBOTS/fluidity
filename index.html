@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Resonance</title>
+    <style>
+        :root {
+            --obsidian: #050506;
+            --lime: #ccff00;
+            --lime-glow: rgba(204, 255, 0, 0.4);
+            --ember: #ff2a6d;
+            --ultraviolet: #8a2be2;
+            --glass: rgba(20, 20, 22, 0.4);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --glass-highlight: rgba(255, 255, 255, 0.12);
+            --text-main: #ffffff;
+            --text-muted: rgba(255, 255, 255, 0.65);
+            
+            --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            width: 100%;
+            background-color: var(--obsidian);
+            overscroll-behavior-y: none;
+            touch-action: pan-y;
+        }
+
+        html {
+            overflow-x: hidden;
+            overflow-y: auto;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        body {
+            min-height: 100dvh;
+            color: var(--text-main);
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            cursor: crosshair;
+            position: relative;
+        }
+
+        #realm {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100dvh;
+            z-index: 0;
+            pointer-events: none;
+            will-change: transform;
+        }
+
+        .content-layer {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: max(15vh, 120px) 5vw max(20vh, env(safe-area-inset-bottom) + 120px) 5vw;
+            pointer-events: none;
+        }
+
+        /* * Animation Logic (Decoupled from styling) */
+        .reveal-node {
+            opacity: 0;
+            transform: translateZ(0) translateY(60px) scale(0.98);
+            transition: opacity 1.4s var(--ease-out-expo), transform 1.4s var(--ease-out-expo);
+            will-change: opacity, transform;
+            pointer-events: auto;
+        }
+
+        .reveal-node.visible {
+            opacity: 1;
+            transform: translateZ(0) translateY(0) scale(1);
+        }
+
+        /* * Hero Typography Node (Card-less, Editorial Scale) */
+        .hero-statement {
+            align-self: flex-start;
+            margin-bottom: 25vh;
+            width: 100%;
+            max-width: 900px;
+        }
+
+        .hero-title {
+            font-size: clamp(5rem, 16vw, 12rem);
+            font-weight: 800;
+            letter-spacing: -0.06em;
+            line-height: 0.85;
+            color: var(--lime);
+            text-transform: uppercase;
+            margin-bottom: clamp(1rem, 3vw, 2rem);
+            text-shadow: 0 4px 32px rgba(0,0,0,0.6);
+        }
+
+        .hero-copy {
+            font-size: clamp(1.25rem, 3vw, 2.25rem);
+            color: var(--text-main);
+            line-height: 1.3;
+            font-weight: 500;
+            letter-spacing: -0.02em;
+            max-width: 28ch;
+            text-shadow: 0 2px 16px rgba(0,0,0,0.4);
+        }
+
+        /* * Frosted Glass Data Nodes */
+        .block {
+            border-radius: clamp(24px, 4vw, 40px);
+            background: var(--glass);
+            backdrop-filter: blur(48px) saturate(150%);
+            -webkit-backdrop-filter: blur(48px) saturate(150%);
+            border: 1px solid var(--glass-border);
+            border-top: 1px solid var(--glass-highlight);
+            border-left: 1px solid var(--glass-highlight);
+            padding: clamp(2rem, 5vw, 4rem); 
+            min-width: 0; 
+            box-shadow: 
+                0 32px 64px rgba(0,0,0,0.8), 
+                inset 0 1px 0 rgba(255,255,255,0.05),
+                inset 0 0 32px rgba(255,255,255,0.02);
+            transition: border-color 0.8s ease, box-shadow 0.8s ease;
+        }
+
+        .block:hover {
+            border-color: var(--lime-glow);
+            box-shadow: 
+                0 32px 64px rgba(0,0,0,0.9), 
+                0 0 60px var(--lime-glow), 
+                inset 0 1px 0 rgba(204,255,0,0.4);
+        }
+
+        .block h2 {
+            font-size: clamp(1.75rem, 6vw, 4rem);
+            font-weight: 400;
+            letter-spacing: -0.05em;
+            line-height: 1.1; 
+            margin-bottom: clamp(1rem, 3vw, 2rem);
+            color: var(--text-main);
+        }
+
+        .block p { 
+            font-size: clamp(1rem, 1.5vw, 1.25rem); 
+            color: var(--text-muted); 
+            line-height: 1.6; 
+            font-weight: 400; 
+            max-width: min(100%, 36ch);
+        }
+
+        h1, h2, p {
+            overflow-wrap: break-word;
+            word-wrap: break-word;
+        }
+
+        /* * Spatial Rhythm */
+        .b-2 { 
+            align-self: flex-start;
+            width: fit-content;
+            max-width: 100%;
+            margin-bottom: 20vh;
+        }
+
+        .b-3 { 
+            align-self: flex-end;
+            width: fit-content;
+            max-width: 100%;
+            margin-top: 10vh;
+            text-align: right;
+        }
+        
+        .b-3 p {
+            margin-left: auto;
+        }
+
+        @media (min-width: 1024px) {
+            .hero-statement { margin-left: 6vw; }
+            .b-2 { margin-left: 4vw; }
+            .b-3 { margin-right: 4vw; }
+        }
+
+        @media (max-width: 1023px) {
+            .hero-statement { margin-bottom: 15vh; }
+            .b-2 { margin-bottom: 15vh; }
+            .b-3 { margin-top: 5vh; }
+            
+            .block {
+                backdrop-filter: blur(24px) saturate(150%);
+                -webkit-backdrop-filter: blur(24px) saturate(150%);
+            }
+        }
+
+        @media (max-width: 480px) {
+            .content-layer {
+                padding-left: 6vw;
+                padding-right: 6vw;
+            }
+        }
+
+        #controls {
+            position: fixed;
+            top: max(clamp(1.5rem, 4vw, 3rem), env(safe-area-inset-top) + 1rem);
+            right: max(clamp(1.5rem, 4vw, 3rem), env(safe-area-inset-right) + 1rem);
+            z-index: 100;
+            pointer-events: auto;
+        }
+
+        .pill-btn {
+            appearance: none;
+            background: rgba(10, 10, 12, 0.6);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 1px solid rgba(255,255,255,0.15);
+            color: var(--text-main);
+            padding: 0 1.75rem;
+            height: 56px;
+            border-radius: 999px;
+            font-size: 0.875rem;
+            font-weight: 600;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.4s var(--ease-out-expo);
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            position: relative;
+            overflow: hidden;
+            transform: translateZ(0);
+        }
+
+        .pill-btn::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(120deg, var(--lime), var(--ember), var(--ultraviolet));
+            opacity: 0;
+            transition: opacity 0.5s ease;
+            z-index: -1;
+        }
+
+        .pill-btn:hover::before { opacity: 0.25; }
+        
+        .pill-btn:hover {
+            border-color: var(--lime);
+            box-shadow: 0 0 30px var(--lime-glow);
+            color: var(--lime);
+        }
+
+        .pill-btn:active {
+            transform: scale(0.94);
+            transition: transform 0.1s ease;
+        }
+
+        .indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--text-muted);
+            transition: all 0.3s ease;
+        }
+
+        .is-playing .indicator {
+            background: var(--lime);
+            box-shadow: 0 0 12px var(--lime), 0 0 24px var(--lime);
+            transform: scale(1.2);
+        }
+
+        ::selection { background: var(--lime); color: var(--obsidian); }
+    </style>
+</head>
+<body>
+
+    <canvas id="realm"></canvas>
+
+    <div id="controls">
+        <button class="pill-btn" id="stream-toggle">
+            <span class="indicator"></span>
+            <span id="btn-text">Play Sound</span>
+        </button>
+    </div>
+
+    <div class="content-layer">
+        <div class="reveal-node hero-statement">
+            <h1 class="hero-title">Fluidity.</h1>
+            <p class="hero-copy">A canvas of color and motion. Viscous, responsive, alive.</p>
+        </div>
+
+        <div class="reveal-node block b-2">
+            <h2>Natural Response.</h2>
+            <p>Your scroll directs the flow. The layout adapts seamlessly to physical interaction, maintaining absolute momentum.</p>
+        </div>
+
+        <div class="reveal-node block b-3">
+            <h2>Essential.</h2>
+            <p>Performance without shortcuts. Pure native rendering across every device screen.</p>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('realm');
+        const ctx = canvas.getContext('2d', { alpha: false, desynchronized: true }); 
+        let width, height, cx, cy, maxRadius;
+
+        const C_BG = 'rgba(5, 5, 6, 0.18)'; 
+        const C_LIME = { r: 204, g: 255, b: 0 };
+        const C_ULTRA = { r: 138, g: 43, b: 226 };
+        const C_EMBER = { r: 255, g: 42, b: 109 };
+
+        const mouse = { x: window.innerWidth / 2, y: window.innerHeight / 2, vx: 0, vy: 0 };
+        let isPlaying = false;
+        
+        let currentScroll = 0;
+        let scrollDest = 0;
+
+        let audioCtx, masterGain, analyser;
+        let floatOscillators = [];
+        let floatGain, floatFilter;
+        let dataArray = new Uint8Array(128);
+        let currentBass = 0;
+        let smoothedMovement = 0;
+
+        const isMobile = window.innerWidth <= 768;
+        const PARTICLES = isMobile ? 1000 : 2200;
+        const GOLDEN_ANGLE = 137.507764050037854 * (Math.PI / 180);
+        let points = [];
+
+        // Island Techno Pentatonic Scale (Eb Major)
+        const islandScale = [311.13, 349.23, 392.00, 466.16, 523.25, 622.25]; // Eb4, F4, G4, Bb4, C5, Eb5
+
+        function setupCanvas() {
+            const dpr = Math.min(window.devicePixelRatio || 1, 2); 
+            width = window.innerWidth;
+            height = window.innerHeight;
+            
+            canvas.width = width * dpr;
+            canvas.height = height * dpr;
+            canvas.style.width = `${width}px`;
+            canvas.style.height = `${height}px`;
+            
+            ctx.scale(dpr, dpr);
+            cx = width / 2;
+            cy = height / 2;
+            maxRadius = Math.max(width, height) / 1.5;
+            
+            ctx.fillStyle = '#050506';
+            ctx.fillRect(0, 0, width, height);
+            
+            buildFibonacci();
+        }
+
+        class Point {
+            constructor(index) {
+                this.index = index;
+                this.reset();
+            }
+
+            reset() {
+                const spacing = isMobile ? 12 : 9;
+                this.rBase = Math.sqrt(this.index) * spacing;
+                this.thetaBase = this.index * GOLDEN_ANGLE;
+                
+                this.x = cx + this.rBase * Math.cos(this.thetaBase);
+                this.y = cy + this.rBase * Math.sin(this.thetaBase);
+                
+                this.vx = 0;
+                this.vy = 0;
+                
+                this.size = Math.random() * 1.5 + 0.5;
+                this.energy = 0;
+                this.phase = Math.random() * Math.PI * 2;
+            }
+
+            update(bass, timeSeconds, scrollDelta) {
+                const washCycle = timeSeconds * 2.8; 
+                
+                const baseOrbit = 0.015 + (1 - this.rBase / maxRadius) * 0.02;
+                const washTorque = Math.sin(washCycle + this.phase * 0.1) * 0.06;
+                const scrollTorque = scrollDelta * 0.005; 
+                
+                this.thetaBase += baseOrbit + washTorque + scrollTorque;
+                
+                const bounceX = Math.cos(washCycle * 1.1) * (width * 0.015);
+                const bounceY = Math.sin(washCycle * 1.3) * (height * 0.015);
+                
+                const radiusPulse = this.rBase * (1 + Math.sin(timeSeconds * 4 + this.index * 0.02) * 0.08);
+
+                const destX = cx + bounceX + radiusPulse * Math.cos(this.thetaBase);
+                const destY = cy + bounceY + radiusPulse * Math.sin(this.thetaBase);
+
+                const dxBase = destX - this.x;
+                const dyBase = destY - this.y;
+                this.vx += dxBase * 0.04;
+                this.vy += dyBase * 0.04;
+
+                const dxMouse = mouse.x - this.x;
+                const dyMouse = mouse.y - this.y;
+                const distMouse = Math.sqrt(dxMouse * dxMouse + dyMouse * dyMouse);
+                
+                if (distMouse < 200) {
+                    const force = (200 - distMouse) / 200;
+                    this.vx -= (dxMouse / distMouse) * force * 10;
+                    this.vy -= (dyMouse / distMouse) * force * 10;
+                    this.energy = Math.min(this.energy + 0.3, 1);
+                } else {
+                    this.energy = Math.max(this.energy - 0.02, 0);
+                }
+
+                if (bass > 0.15) {
+                    const petal = Math.sin(this.thetaBase * 3);
+                    const push = bass * petal * 25;
+                    this.vx += Math.cos(this.thetaBase) * push;
+                    this.vy += Math.sin(this.thetaBase) * push;
+                }
+
+                this.vx *= 0.82; 
+                this.vy *= 0.82;
+
+                this.x += this.vx;
+                this.y += this.vy;
+
+                let dx = this.x - cx;
+                let dy = this.y - cy;
+                let dist = Math.sqrt(dx*dx + dy*dy);
+                let bulge = 1 + Math.pow(dist / maxRadius, 2) * 0.8;
+
+                this.renderX = cx + dx / bulge;
+                this.renderY = cy + dy / bulge;
+            }
+
+            draw(timeSeconds) {
+                const speed = Math.sqrt(this.vx * this.vx + this.vy * this.vy);
+                const timeWave = (Math.sin(this.index * 0.05 - timeSeconds * 2) + 1) * 0.5;
+                const rawMix = Math.min(speed * 0.06 + this.energy + (timeWave * 0.35), 1);
+                
+                let r, g, b;
+                if (rawMix < 0.5) {
+                    const m = rawMix * 2;
+                    r = Math.floor(C_LIME.r * (1 - m) + C_EMBER.r * m);
+                    g = Math.floor(C_LIME.g * (1 - m) + C_EMBER.g * m);
+                    b = Math.floor(C_LIME.b * (1 - m) + C_EMBER.b * m);
+                } else {
+                    const m = (rawMix - 0.5) * 2;
+                    r = Math.floor(C_EMBER.r * (1 - m) + C_ULTRA.r * m);
+                    g = Math.floor(C_EMBER.g * (1 - m) + C_ULTRA.g * m);
+                    b = Math.floor(C_EMBER.b * (1 - m) + C_ULTRA.b * m);
+                }
+
+                ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
+                ctx.beginPath();
+                ctx.arc(this.renderX, this.renderY, this.size + rawMix * 3, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function buildFibonacci() {
+            points = [];
+            for (let i = 0; i < PARTICLES; i++) {
+                points.push(new Point(i));
+            }
+        }
+
+        function setupAudio() {
+            if(audioCtx) return;
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            audioCtx = new AudioContext();
+            masterGain = audioCtx.createGain();
+            masterGain.gain.value = 0.6;
+            masterGain.connect(audioCtx.destination);
+
+            analyser = audioCtx.createAnalyser();
+            analyser.fftSize = 256;
+            masterGain.connect(analyser);
+
+            initFloatSound();
+        }
+
+        // Deep, wavy Caribbean Pad (Eb Maj 9)
+        function initFloatSound() {
+            const padChord = [155.56, 196.00, 233.08, 293.66]; // Eb3, G3, Bb3, D4
+            
+            floatGain = audioCtx.createGain();
+            floatFilter = audioCtx.createBiquadFilter();
+
+            floatFilter.type = 'lowpass';
+            floatFilter.frequency.value = 100; // Deep cutoff
+            floatFilter.Q.value = 1.2;
+
+            floatGain.gain.value = 0; // Silent until movement
+
+            padChord.forEach(freq => {
+                let osc = audioCtx.createOscillator();
+                osc.type = 'sine';
+                osc.frequency.value = freq + (Math.random() * 0.8 - 0.4); // Organic detune
+                osc.connect(floatFilter);
+                osc.start();
+                floatOscillators.push(osc);
+            });
+
+            floatFilter.connect(floatGain);
+            floatGain.connect(masterGain);
+        }
+
+        // FM Synthesized Marimba / Steel Drum
+        function playHoverSound() {
+            if (!isPlaying || !audioCtx || audioCtx.state === 'suspended') return;
+            const t = audioCtx.currentTime;
+            
+            // Random pentatonic note selection
+            const freq = islandScale[Math.floor(Math.random() * islandScale.length)];
+            
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            
+            // FM Modulator creates the metallic "strike" tone of a steel drum
+            const mod = audioCtx.createOscillator();
+            const modGain = audioCtx.createGain();
+            
+            mod.type = 'sine';
+            mod.frequency.value = freq * 3.5; 
+            modGain.gain.setValueAtTime(freq * 2, t);
+            modGain.gain.exponentialRampToValueAtTime(0.01, t + 0.15);
+            
+            osc.type = 'sine';
+            osc.frequency.value = freq;
+            
+            mod.connect(modGain);
+            modGain.connect(osc.frequency);
+            
+            // Bell Envelope
+            gain.gain.setValueAtTime(0, t);
+            gain.gain.linearRampToValueAtTime(0.12, t + 0.01);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.6);
+            
+            osc.connect(gain);
+            gain.connect(masterGain);
+            
+            mod.start(t);
+            osc.start(t);
+            mod.stop(t + 0.6);
+            osc.stop(t + 0.6);
+        }
+
+        // Dub Techno Stab (Snappy Filter Envelope on Eb Chord)
+        function playClickSound() {
+            if (!isPlaying || !audioCtx || audioCtx.state === 'suspended') return;
+            const t = audioCtx.currentTime;
+            
+            const chord = [77.78, 116.54, 155.56, 196.00]; // Eb2, Bb2, Eb3, G3
+            
+            const gain = audioCtx.createGain();
+            const filter = audioCtx.createBiquadFilter();
+            
+            // Aggressive envelope closing down to simulate a dub techno stab
+            filter.type = 'lowpass';
+            filter.Q.value = 5;
+            filter.frequency.setValueAtTime(3000, t);
+            filter.frequency.exponentialRampToValueAtTime(120, t + 0.3);
+            
+            gain.gain.setValueAtTime(0, t);
+            gain.gain.linearRampToValueAtTime(0.35, t + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
+            
+            chord.forEach(freq => {
+                const osc = audioCtx.createOscillator();
+                osc.type = 'sawtooth';
+                osc.frequency.value = freq;
+                osc.connect(filter);
+                osc.start(t);
+                osc.stop(t + 0.5);
+            });
+            
+            filter.connect(gain);
+            gain.connect(masterGain);
+        }
+
+        function getAudioData() {
+            if (!analyser || !isPlaying) return 0;
+            analyser.getByteFrequencyData(dataArray);
+            let sum = 0;
+            for(let i = 0; i < 8; i++) { sum += dataArray[i]; }
+            return Math.pow((sum / 8) / 255, 2); 
+        }
+
+        function render(timestamp) {
+            ctx.fillStyle = C_BG;
+            ctx.fillRect(0, 0, width, height);
+
+            currentBass = getAudioData();
+            const timeSeconds = timestamp * 0.001;
+            
+            const scrollDelta = scrollDest - currentScroll;
+            currentScroll += scrollDelta * 0.1;
+
+            let rawMovement = Math.sqrt(mouse.vx * mouse.vx + mouse.vy * mouse.vy) + Math.abs(scrollDelta) * 3;
+            rawMovement = Math.min(rawMovement, 150); 
+            smoothedMovement += (rawMovement - smoothedMovement) * 0.15;
+
+            // Tie generative float audio to user momentum
+            if (isPlaying && floatGain && floatFilter) {
+                const targetVol = Math.min(smoothedMovement / 120, 0.25); // Breaths with movement
+                const targetCutoff = 100 + (smoothedMovement * 12); // Opens higher harmonics 
+                
+                floatGain.gain.setTargetAtTime(targetVol, audioCtx.currentTime, 0.1);
+                floatFilter.frequency.setTargetAtTime(targetCutoff, audioCtx.currentTime, 0.1);
+            }
+
+            for (let i = 0; i < points.length; i++) {
+                points[i].update(currentBass, timeSeconds, scrollDelta);
+                points[i].draw(timeSeconds);
+            }
+
+            mouse.vx *= 0.85;
+            mouse.vy *= 0.85;
+
+            requestAnimationFrame(render);
+        }
+
+        const interactNodes = document.querySelectorAll('.reveal-node');
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                }
+            });
+        }, { threshold: 0.15, rootMargin: '0px 0px -10% 0px' });
+
+        interactNodes.forEach(node => {
+            observer.observe(node);
+            node.addEventListener('mouseenter', playHoverSound);
+        });
+
+        let lastWidth = window.innerWidth;
+        let lastHeight = window.innerHeight;
+
+        window.addEventListener('resize', () => {
+            const currentWidth = window.innerWidth;
+            const currentHeight = window.innerHeight;
+            
+            if (currentWidth !== lastWidth || Math.abs(currentHeight - lastHeight) > 100) {
+                lastWidth = currentWidth;
+                lastHeight = currentHeight;
+                setupCanvas();
+            }
+        });
+        
+        window.addEventListener('scroll', () => {
+            scrollDest = window.scrollY;
+        }, { passive: true });
+
+        window.addEventListener('mousemove', (e) => {
+            mouse.vx = e.clientX - mouse.x;
+            mouse.vy = e.clientY - mouse.y;
+            mouse.x = e.clientX;
+            mouse.y = e.clientY;
+        });
+        
+        window.addEventListener('mousedown', playClickSound);
+
+        window.addEventListener('touchstart', (e) => {
+            playClickSound();
+            if(e.touches.length > 0) {
+                mouse.x = e.touches[0].clientX;
+                mouse.y = e.touches[0].clientY;
+                mouse.vx = 0;
+                mouse.vy = 0;
+            }
+        }, { passive: true });
+
+        window.addEventListener('touchmove', (e) => {
+            if(e.touches.length > 0) {
+                const touch = e.touches[0];
+                mouse.vx = touch.clientX - mouse.x;
+                mouse.vy = touch.clientY - mouse.y;
+                mouse.x = touch.clientX;
+                mouse.y = touch.clientY;
+            }
+        }, { passive: true });
+
+        const btn = document.getElementById('stream-toggle');
+        const btnText = document.getElementById('btn-text');
+        
+        btn.addEventListener('mouseenter', playHoverSound);
+
+        btn.addEventListener('click', () => {
+            setupAudio();
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+
+            isPlaying = !isPlaying;
+            if (isPlaying) {
+                btn.classList.add('is-playing');
+                btnText.innerText = "Sound Active";
+                masterGain.gain.setTargetAtTime(0.6, audioCtx.currentTime, 0.5);
+            } else {
+                btn.classList.remove('is-playing');
+                btnText.innerText = "Play Sound";
+                masterGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.5);
+            }
+        });
+
+        setupCanvas();
+        requestAnimationFrame(render);
+
+    </script>
+</body>
+</html>
