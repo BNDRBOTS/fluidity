@@ -25,6 +25,10 @@
             margin: 0;
             padding: 0;
             -webkit-tap-highlight-color: transparent;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
         }
 
         html, body {
@@ -551,37 +555,30 @@
             osc.stop(t + 0.6);
         }
 
-        // Dub Techno Stab (Snappy Filter Envelope on Eb Chord)
+        // Soft Woodblock / Clave pop (Warm, pleasant transient on Eb pentatonic)
         function playClickSound() {
             if (!isPlaying || !audioCtx || audioCtx.state === 'suspended') return;
             const t = audioCtx.currentTime;
             
-            const chord = [77.78, 116.54, 155.56, 196.00]; // Eb2, Bb2, Eb3, G3
-            
+            const osc = audioCtx.createOscillator();
             const gain = audioCtx.createGain();
-            const filter = audioCtx.createBiquadFilter();
             
-            // Aggressive envelope closing down to simulate a dub techno stab
-            filter.type = 'lowpass';
-            filter.Q.value = 5;
-            filter.frequency.setValueAtTime(3000, t);
-            filter.frequency.exponentialRampToValueAtTime(120, t + 0.3);
+            osc.type = 'sine';
             
+            // Quick pitch drop for a percussive but melodic "pop"
+            osc.frequency.setValueAtTime(622.25, t); // Eb5
+            osc.frequency.exponentialRampToValueAtTime(311.13, t + 0.05); // Drop to Eb4
+            
+            // Fast, quiet envelope to avoid jarring loudness
             gain.gain.setValueAtTime(0, t);
-            gain.gain.linearRampToValueAtTime(0.35, t + 0.02);
-            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
+            gain.gain.linearRampToValueAtTime(0.15, t + 0.005); 
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
             
-            chord.forEach(freq => {
-                const osc = audioCtx.createOscillator();
-                osc.type = 'sawtooth';
-                osc.frequency.value = freq;
-                osc.connect(filter);
-                osc.start(t);
-                osc.stop(t + 0.5);
-            });
-            
-            filter.connect(gain);
+            osc.connect(gain);
             gain.connect(masterGain);
+            
+            osc.start(t);
+            osc.stop(t + 0.15);
         }
 
         function getAudioData() {
